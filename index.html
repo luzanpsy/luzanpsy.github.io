@@ -319,6 +319,10 @@
         </div>
         <div class="form-frame reveal">
           <form class="booking-form" action="https://docs.google.com/forms/d/e/1FAIpQLSfgN3sonqlshvwsRlENaCSzEirda6tQcOQl8snQQvuRC_BXyA/formResponse" method="POST" target="booking-form-target" data-booking-form>
+            <label class="form-honeypot" aria-hidden="true">
+              <span>Оставьте поле пустым</span>
+              <input name="website" type="text" tabindex="-1" autocomplete="off">
+            </label>
             <label>
               <span>Ваше имя</span>
               <input name="entry.1645673894" type="text" autocomplete="name" required>
@@ -345,6 +349,7 @@
                 <span>Я согласен(на) получать информационные и организационные сообщения. <a data-link="mailingConsent">Подробнее</a>.</span>
               </label>
             </div>
+            <div class="form-turnstile" data-turnstile-container hidden></div>
             <div class="form-submit">
               <button class="button button-dark" type="submit">Отправить заявку</button>
               <span data-form-status aria-live="polite"></span>
@@ -388,6 +393,7 @@
     </footer>
 
     <script src="content.js?v=20260818-articles-cookie-2"></script>
-    <script src="app.js?v=20260904-cookie-position-fix"></script>
+    <script src="form-config.js?v=20261218-form-protection"></script>
+    <script src="app.js?v=20261218-form-protection"></script>
   </body>
 </html>

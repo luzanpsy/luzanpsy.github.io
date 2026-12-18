@@ -1,0 +1,5 @@
+window.bookingFormConfig = {
+  endpoint: "",
+  turnstileSiteKey: ""
+};
+

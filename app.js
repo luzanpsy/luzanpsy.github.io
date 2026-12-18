@@ -427,12 +427,108 @@ function bindBookingForm() {
   if (!form) return;
 
   const status = qs("[data-form-status]");
-  form.addEventListener("submit", () => {
+  const config = window.bookingFormConfig || {};
+  const protectedMode = Boolean(config.endpoint && config.turnstileSiteKey);
+  const openedAt = Date.now();
+  let turnstileWidgetId = null;
+
+  if (protectedMode) {
+    const container = qs("[data-turnstile-container]", form);
+    container.hidden = false;
+    const script = document.createElement("script");
+    script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+    script.async = true;
+    script.defer = true;
+    script.addEventListener("load", () => {
+      turnstileWidgetId = window.turnstile.render(container, {
+        sitekey: config.turnstileSiteKey,
+        theme: "auto",
+        size: "flexible"
+      });
+    });
+    document.head.appendChild(script);
+  }
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const submitButton = qs('button[type="submit"]', form);
+    const formData = new FormData(form);
+    const elapsedMs = Date.now() - openedAt;
+
+    if (formData.get("website")) return;
+    if (elapsedMs < 4000) {
+      if (status) status.textContent = "Пожалуйста, проверьте заполненные поля и попробуйте ещё раз.";
+      return;
+    }
+
+    let lastSentAt = 0;
+    try {
+      lastSentAt = Number(window.localStorage.getItem("luzan-booking-last-sent") || 0);
+    } catch (error) {
+      // The form remains usable when storage is unavailable.
+    }
+    if (Date.now() - lastSentAt < 60000) {
+      if (status) status.textContent = "Заявка уже отправлена. Повторите попытку через минуту.";
+      return;
+    }
+
     if (status) status.textContent = "Отправляю заявку...";
-    window.setTimeout(() => {
+    if (submitButton) submitButton.disabled = true;
+
+    if (!protectedMode) {
+      form.submit();
+      try {
+        window.localStorage.setItem("luzan-booking-last-sent", String(Date.now()));
+      } catch (error) {
+        // The form remains usable when storage is unavailable.
+      }
+      window.setTimeout(() => {
+        if (status) status.textContent = "Заявка отправлена. Я свяжусь с вами в указанном контакте.";
+        form.reset();
+        if (submitButton) submitButton.disabled = false;
+      }, 1200);
+      return;
+    }
+
+    const turnstileToken = window.turnstile && turnstileWidgetId !== null
+      ? window.turnstile.getResponse(turnstileWidgetId)
+      : "";
+    if (!turnstileToken) {
+      if (status) status.textContent = "Подтвердите проверку безопасности.";
+      if (submitButton) submitButton.disabled = false;
+      return;
+    }
+
+    const payload = {
+      name: formData.get("entry.1645673894"),
+      age: formData.get("entry.1599635020"),
+      request: formData.get("entry.1367293673"),
+      contact: formData.get("entry.113982707"),
+      website: formData.get("website"),
+      elapsedMs,
+      turnstileToken
+    };
+
+    try {
+      const response = await fetch(config.endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      if (!response.ok) throw new Error("Booking request rejected");
+      try {
+        window.localStorage.setItem("luzan-booking-last-sent", String(Date.now()));
+      } catch (error) {
+        // The form remains usable when storage is unavailable.
+      }
       if (status) status.textContent = "Заявка отправлена. Я свяжусь с вами в указанном контакте.";
       form.reset();
-    }, 1200);
+    } catch (error) {
+      if (status) status.textContent = "Не удалось отправить заявку. Попробуйте ещё раз или напишите мне в Telegram.";
+    } finally {
+      if (window.turnstile && turnstileWidgetId !== null) window.turnstile.reset(turnstileWidgetId);
+      if (submitButton) submitButton.disabled = false;
+    }
   });
 }
 

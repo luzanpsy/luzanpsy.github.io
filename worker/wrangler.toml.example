@@ -1,0 +1,12 @@
+name = "luzanpsy-form-protection"
+main = "src/index.js"
+compatibility_date = "2026-12-18"
+
+[vars]
+ALLOWED_ORIGIN = "https://luzanpsy.github.io"
+SHEETS_WEBHOOK_URL = "replace_with_google_apps_script_web_app_url"
+
+[[kv_namespaces]]
+binding = "LEADS_KV"
+id = "replace_with_kv_namespace_id"
+

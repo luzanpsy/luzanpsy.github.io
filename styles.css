@@ -1389,6 +1389,23 @@ p {
   transition: border-color 180ms ease, box-shadow 180ms ease, background 180ms ease;
 }
 
+.form-honeypot {
+  position: absolute !important;
+  left: -10000px !important;
+  width: 1px !important;
+  height: 1px !important;
+  overflow: hidden !important;
+}
+
+.form-turnstile {
+  grid-column: 1 / -1;
+  min-height: 65px;
+}
+
+.form-turnstile[hidden] {
+  display: none;
+}
+
 .booking-form textarea {
   resize: vertical;
 }
